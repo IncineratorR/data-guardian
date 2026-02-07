@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataGuardian - PII Detection & Anonymization</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen">
+    <header class="border-b border-gray-800 bg-gray-950/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-xl flex items-center justify-center">
+                <i class="fas fa-user-shield text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-teal-400 to-emerald-400 bg-clip-text text-transparent">DataGuardian</h1>
+                <p class="text-xs text-gray-500">PII Detection & Data Anonymization</p>
+            </div>
+        </div>
+    </header>
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <div class="text-center mb-10">
+            <h2 class="text-3xl font-bold mb-3">Protect <span class="bg-gradient-to-r from-teal-400 to-emerald-400 bg-clip-text text-transparent">Personal Data</span> Automatically</h2>
+            <p class="text-gray-400 max-w-xl mx-auto">Detect PII (emails, phones, SSNs, credit cards, names, addresses) and anonymize with multiple strategies. GDPR/HIPAA compliance helper.</p>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-8">
+            <div class="space-y-4">
+                <textarea id="input" rows="10" class="w-full bg-gray-900 border border-gray-800 rounded-xl p-4 text-sm font-mono resize-none focus:outline-none focus:ring-2 focus:ring-teal-500/50 placeholder-gray-600"
+                    placeholder="Paste text containing personal information to detect and anonymize..."></textarea>
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="document.getElementById('input').value='Please contact Dr. Sarah Johnson at sarah.johnson@acme.com or call her at (555) 123-4567. Her SSN is 123-45-6789 and she lives at 742 Evergreen Street. Patient MRN: P12345. Her credit card number is 4532-1234-5678-9012. IP: 192.168.1.100. Born on March 15, 1985.'" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs text-gray-400">Example</button>
+                    <select id="strategy" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs">
+                        <option value="mask">🔒 Mask (j***@***.com)</option>
+                        <option value="redact">🚫 Redact ([REDACTED])</option>
+                        <option value="hash">🔑 Hash (a7f3b2...)</option>
+                        <option value="synthetic">🎭 Synthetic (fake data)</option>
+                        <option value="generalize">📦 Generalize ([EMAIL])</option>
+                    </select>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="detectPII()" class="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fas fa-search"></i> Detect PII
+                    </button>
+                    <button onclick="anonymizeText()" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 font-semibold py-3 rounded-xl transition border border-gray-700 flex items-center justify-center gap-2">
+                        <i class="fas fa-mask"></i> Anonymize
+                    </button>
+                </div>
+            </div>
+            <div id="results" class="space-y-4">
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center">
+                    <i class="fas fa-user-shield text-4xl text-gray-700 mb-4"></i>
+                    <p class="text-gray-500">Submit text to detect personal information</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script>
+    async function detectPII() {
+        const text = document.getElementById('input').value.trim();
+        if (!text) return;
+        try {
+            const res = await fetch('/api/detect', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+            const data = await res.json();
+            const sensColors = {critical:'#ef4444',high:'#f97316',medium:'#f59e0b',low:'#10b981'};
+            document.getElementById('results').innerHTML = `
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                    <div class="flex justify-between mb-4">
+                        <h3 class="font-semibold">Detection Results</h3>
+                        <div class="flex gap-2">
+                            ${data.gdpr_risk?'<span class="px-2 py-0.5 bg-red-500/10 text-red-400 rounded text-xs border border-red-500/20">GDPR Risk</span>':''}
+                            ${data.hipaa_risk?'<span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 rounded text-xs border border-orange-500/20">HIPAA Risk</span>':''}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-3 mb-4">
+                        <div class="bg-gray-800/50 rounded-lg p-3 text-center"><div class="text-2xl font-bold text-teal-400">${data.total_found}</div><div class="text-xs text-gray-500">PII Found</div></div>
+                        <div class="bg-gray-800/50 rounded-lg p-3 text-center"><div class="text-2xl font-bold text-red-400">${data.sensitivity_breakdown.critical}</div><div class="text-xs text-gray-500">Critical</div></div>
+                        <div class="bg-gray-800/50 rounded-lg p-3 text-center"><div class="text-2xl font-bold text-orange-400">${data.sensitivity_breakdown.high}</div><div class="text-xs text-gray-500">High</div></div>
+                        <div class="bg-gray-800/50 rounded-lg p-3 text-center"><div class="text-2xl font-bold text-yellow-400">${data.sensitivity_breakdown.medium+data.sensitivity_breakdown.low}</div><div class="text-xs text-gray-500">Other</div></div>
+                    </div>
+                </div>
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                    <h3 class="font-semibold mb-4">Detected Entities</h3>
+                    <div class="space-y-2">
+                        ${data.entities.map(e => `
+                            <div class="flex items-center justify-between bg-gray-800/30 rounded-lg px-4 py-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-2 h-2 rounded-full" style="background:${sensColors[e.sensitivity]}"></span>
+                                    <span class="text-sm text-gray-300 font-mono">${e.value.length>40?e.value.slice(0,40)+'...':e.value}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 bg-gray-700 rounded text-xs text-gray-400">${e.type.replace(/_/g,' ')}</span>
+                                    <span class="px-2 py-0.5 rounded text-xs" style="background:${sensColors[e.sensitivity]}15;color:${sensColors[e.sensitivity]}">${e.sensitivity}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        } catch(e) { console.error(e); }
+    }
+    
+    async function anonymizeText() {
+        const text = document.getElementById('input').value.trim();
+        if (!text) return;
+        try {
+            const res = await fetch('/api/anonymize', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text, strategy:document.getElementById('strategy').value})});
+            const data = await res.json();
+            document.getElementById('results').innerHTML = `
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                    <h3 class="font-semibold text-emerald-400 mb-4"><i class="fas fa-check-circle mr-2"></i>Anonymized (${data.entities_processed} entities)</h3>
+                    <pre class="bg-gray-800 rounded-lg p-4 text-sm text-emerald-300 font-mono whitespace-pre-wrap">${data.anonymized}</pre>
+                    <p class="text-xs text-gray-500 mt-2">Strategy: ${data.strategy}</p>
+                </div>
+                ${data.compliance_notes.length?`
+                <div class="bg-yellow-500/5 border border-yellow-500/20 rounded-xl p-6">
+                    <h3 class="font-semibold text-yellow-400 mb-3"><i class="fas fa-gavel mr-2"></i>Compliance Notes</h3>
+                    ${data.compliance_notes.map(n=>`
+                        <div class="mb-3 bg-gray-900/50 rounded-lg p-3">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-yellow-500/10 text-yellow-400">${n.regulation}</span>
+                            <p class="text-sm text-gray-300 mt-2">${n.note}</p>
+                            <ul class="mt-2">${n.actions.map(a=>`<li class="text-xs text-gray-500 flex gap-2"><span class="text-yellow-500">→</span>${a}</li>`).join('')}</ul>
+                        </div>
+                    `).join('')}
+                </div>`:''}
+            `;
+        } catch(e) { console.error(e); }
+    }
+    </script>
+</body>
+</html>
